@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Statistics – CineStats</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎬</text></svg>">
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="nav-inner">
+    <a href="index.html" class="nav-logo">🎬 Cine<span>Stats</span></a>
+    <a href="index.html"      class="nav-link">Home</a>
+    <a href="data.html"       class="nav-link">Data</a>
+    <a href="search.html"     class="nav-link">Search</a>
+    <a href="statistics.html" class="nav-link active">Statistics</a>
+    <a href="about.html"      class="nav-link">About</a>
+    <button class="hamburger" id="hamburger" aria-label="Menu">
+      <span></span><span></span><span></span>
+    </button>
+  </div>
+</nav>
+
+<main class="page active" style="padding-top:var(--nav-h)">
+<div class="container section">
+
+  <div class="section-header mb-3">
+    <div>
+      <h1 class="page-title">📊 <span>Statistics</span></h1>
+      <p class="page-subtitle">Live charts and rankings — auto-refresh when data changes.</p>
+    </div>
+    <button class="btn btn-secondary btn-sm" id="btnRefresh">↺ Refresh Charts</button>
+  </div>
+
+  <!-- KPI Strip -->
+  <div class="stat-grid mb-4" id="kpiStrip"></div>
+
+  <!-- Chart Filter -->
+  <div class="card mb-4" style="padding:16px">
+    <div class="flex gap-3 items-center" style="flex-wrap:wrap">
+      <strong style="font-size:0.85rem">Filter Charts:</strong>
+      <select class="form-control" id="chartYearFrom" style="max-width:130px">
+        <option value="">All Years</option>
+      </select>
+      <span class="text-muted text-sm">to</span>
+      <select class="form-control" id="chartYearTo" style="max-width:130px">
+        <option value="">All Years</option>
+      </select>
+      <select class="form-control" id="chartGenre" style="max-width:150px">
+        <option value="">All Genres</option>
+        <option>Action</option><option>Comedy</option><option>Drama</option>
+        <option>Horror</option><option>Romance</option><option>Sci-Fi</option>
+        <option>Thriller</option><option>Animation</option><option>Documentary</option><option>Fantasy</option>
+      </select>
+      <button class="btn btn-primary btn-sm" id="btnApplyChartFilter">Apply</button>
+      <button class="btn btn-secondary btn-sm" id="btnResetChartFilter">Reset</button>
+      <span class="result-count" id="chartDataCount"></span>
+    </div>
+  </div>
+
+  <!-- Charts Row 1 -->
+  <div class="chart-grid mb-4">
+    <!-- Bar: Genre Distribution -->
+    <div class="chart-card">
+      <div class="chart-title">🎭 Movies by Genre</div>
+      <div class="chart-subtitle">Number of movies in each genre category</div>
+      <div class="chart-container" style="height:280px"><canvas id="chartGenreBar"></canvas></div>
+    </div>
+
+    <!-- Pie: Studio Distribution -->
+    <div class="chart-card">
+      <div class="chart-title">🏢 Movies by Studio</div>
+      <div class="chart-subtitle">Share of movies per production studio</div>
+      <div class="chart-container" style="height:280px"><canvas id="chartStudioPie"></canvas></div>
+    </div>
+  </div>
+
+  <!-- Charts Row 2 -->
+  <div class="chart-grid mb-4">
+    <!-- Line: Movies per Year -->
+    <div class="chart-card">
+      <div class="chart-title">📅 Movies Released per Year</div>
+      <div class="chart-subtitle">Trend of releases over time (1990–2024)</div>
+      <div class="chart-container" style="height:280px"><canvas id="chartYearLine"></canvas></div>
+    </div>
+
+    <!-- Doughnut: Rating Distribution -->
+    <div class="chart-card">
+      <div class="chart-title">⭐ Rating Distribution</div>
+      <div class="chart-subtitle">Breakdown of movies by rating bracket</div>
+      <div class="chart-container" style="height:280px"><canvas id="chartRatingDoughnut"></canvas></div>
+    </div>
+  </div>
+
+  <!-- Charts Row 3 -->
+  <div class="chart-grid mb-4">
+    <!-- Bar: Avg Rating by Genre -->
+    <div class="chart-card">
+      <div class="chart-title">⭐ Average Rating by Genre</div>
+      <div class="chart-subtitle">Mean rating score for each genre</div>
+      <div class="chart-container" style="height:280px"><canvas id="chartAvgRatingGenre"></canvas></div>
+    </div>
+
+    <!-- Bar: Top Directors by count -->
+    <div class="chart-card">
+      <div class="chart-title">🎬 Top Directors by Film Count</div>
+      <div class="chart-subtitle">Directors with the most movies in the dataset</div>
+      <div class="chart-container" style="height:280px"><canvas id="chartDirectorBar"></canvas></div>
+    </div>
+  </div>
+
+  <!-- Top 10 Table -->
+  <div class="section-header mb-2">
+    <h2 class="section-title">🏆 Top 10 Movies</h2>
+    <span class="text-xs text-muted">Business Rule #1: Rating ≥ 5.0 required for ranking</span>
+  </div>
+  <div class="table-wrap mb-4" id="top10Table"></div>
+
+  <!-- Top Directors Table -->
+  <div class="section-header mb-2">
+    <h2 class="section-title">🎬 Director Leaderboard</h2>
+  </div>
+  <div class="table-wrap" id="directorsTable"></div>
+</div>
+</main>
+
+<div id="toast-container"></div>
+
+<script src="js/dataset.js"></script>
+<script src="js/app.js"></script>
+<script>
+document.getElementById('hamburger').addEventListener('click', () => {
+  document.querySelector('.nav-inner').classList.toggle('menu-open');
+});
+
+// ── Chart.js defaults ──────────────────────────────────────────
+Chart.defaults.color          = '#8892a4';
+Chart.defaults.borderColor    = 'rgba(255,255,255,0.07)';
+Chart.defaults.font.family    = "'Inter', sans-serif";
+
+const COLORS = ['#f5a623','#60a5fa','#4ade80','#a78bfa','#f87171','#34d399','#fbbf24','#e879f9','#38bdf8','#fb923c'];
+
+let charts = {};
+let filterData = null;
+
+// ── Year dropdown ──────────────────────────────────────────────
+function populateYearDropdowns() {
+  const movies = loadMovies();
+  const years = [...new Set(movies.map(m => m.year))].sort((a,b)=>a-b);
+  const fromEl = document.getElementById('chartYearFrom');
+  const toEl   = document.getElementById('chartYearTo');
+  years.forEach(y => {
+    fromEl.innerHTML += `<option value="${y}">${y}</option>`;
+    toEl.innerHTML   += `<option value="${y}">${y}</option>`;
+  });
+}
+
+// ── Destroy & re-create chart safely ──────────────────────────
+function makeChart(id, config) {
+  if (charts[id]) { charts[id].destroy(); }
+  charts[id] = new Chart(document.getElementById(id), config);
+}
+
+// ── Get filtered data ──────────────────────────────────────────
+function getFilteredMovies() {
+  const yf = document.getElementById('chartYearFrom').value;
+  const yt = document.getElementById('chartYearTo').value;
+  const g  = document.getElementById('chartGenre').value;
+  return searchMovies('', {
+    yearFrom: yf || undefined,
+    yearTo:   yt || undefined,
+    genre:    g  || undefined
+  });
+}
+
+// ── Build all charts ───────────────────────────────────────────
+function buildCharts() {
+  const movies = getFilteredMovies();
+  document.getElementById('chartDataCount').textContent = `${movies.length} movies`;
+
+  // ─ Genre Bar ──────────────────────────────────────────────────
+  const genreCounts = {};
+  movies.forEach(m => m.genres.forEach(g => { genreCounts[g]=(genreCounts[g]||0)+1; }));
+  const genres = Object.keys(genreCounts).sort((a,b)=>genreCounts[b]-genreCounts[a]);
+  makeChart('chartGenreBar', {
+    type: 'bar',
+    data: {
+      labels: genres,
+      datasets: [{ label: 'Movies', data: genres.map(g=>genreCounts[g]), backgroundColor: COLORS, borderRadius: 6, borderSkipped: false }]
+    },
+    options: { responsive:true, maintainAspectRatio:false, plugins:{ legend:{display:false} }, scales:{ y:{beginAtZero:true, grid:{color:'rgba(255,255,255,0.05)'} } } }
+  });
+
+  // ─ Studio Pie ─────────────────────────────────────────────────
+  const studioCounts = {};
+  movies.forEach(m => { studioCounts[m.studio]=(studioCounts[m.studio]||0)+1; });
+  const studios = Object.keys(studioCounts).sort((a,b)=>studioCounts[b]-studioCounts[a]);
+  makeChart('chartStudioPie', {
+    type: 'pie',
+    data: {
+      labels: studios,
+      datasets: [{ data: studios.map(s=>studioCounts[s]), backgroundColor: COLORS, borderWidth: 2, borderColor: '#111827' }]
+    },
+    options: { responsive:true, maintainAspectRatio:false, plugins:{ legend:{ position:'right', labels:{ boxWidth:12, font:{size:11} } } } }
+  });
+
+  // ─ Year Line ──────────────────────────────────────────────────
+  const yearCounts = {};
+  movies.forEach(m => { yearCounts[m.year]=(yearCounts[m.year]||0)+1; });
+  const years = Object.keys(yearCounts).sort();
+  makeChart('chartYearLine', {
+    type: 'line',
+    data: {
+      labels: years,
+      datasets: [{
+        label: 'Releases', data: years.map(y=>yearCounts[y]),
+        borderColor: '#f5a623', backgroundColor: 'rgba(245,166,35,0.1)',
+        tension: 0.35, fill: true, pointRadius: 3, pointBackgroundColor: '#f5a623'
+      }]
+    },
+    options: { responsive:true, maintainAspectRatio:false, plugins:{ legend:{display:false} }, scales:{ y:{beginAtZero:true, grid:{color:'rgba(255,255,255,0.05)'} } } }
+  });
+
+  // ─ Rating Doughnut ────────────────────────────────────────────
+  const brackets = { '1–2':0, '2–4':0, '4–6':0, '6–8':0, '8–10':0 };
+  movies.forEach(m => {
+    if (m.rating<=2) brackets['1–2']++;
+    else if (m.rating<=4) brackets['2–4']++;
+    else if (m.rating<=6) brackets['4–6']++;
+    else if (m.rating<=8) brackets['6–8']++;
+    else brackets['8–10']++;
+  });
+  makeChart('chartRatingDoughnut', {
+    type: 'doughnut',
+    data: {
+      labels: Object.keys(brackets),
+      datasets: [{ data: Object.values(brackets), backgroundColor: ['#e55353','#f5a623','#fbbf24','#4ade80','#60a5fa'], borderWidth:2, borderColor:'#111827' }]
+    },
+    options: { responsive:true, maintainAspectRatio:false, cutout:'60%', plugins:{ legend:{ position:'right', labels:{ boxWidth:12, font:{size:11} } } } }
+  });
+
+  // ─ Avg Rating by Genre ────────────────────────────────────────
+  const genreRatings = {};
+  movies.forEach(m => m.genres.forEach(g => {
+    if (!genreRatings[g]) genreRatings[g]={ sum:0, count:0 };
+    genreRatings[g].sum += m.rating; genreRatings[g].count++;
+  }));
+  const gRLabels = Object.keys(genreRatings).sort((a,b)=>(genreRatings[b].sum/genreRatings[b].count)-(genreRatings[a].sum/genreRatings[a].count));
+  const gRData   = gRLabels.map(g=>(genreRatings[g].sum/genreRatings[g].count).toFixed(2));
+  makeChart('chartAvgRatingGenre', {
+    type: 'bar',
+    data: {
+      labels: gRLabels,
+      datasets: [{ label: 'Avg Rating', data: gRData, backgroundColor: COLORS, borderRadius:6, borderSkipped:false }]
+    },
+    options: { responsive:true, maintainAspectRatio:false, plugins:{ legend:{display:false} }, scales:{ y:{ min:0, max:10, grid:{color:'rgba(255,255,255,0.05)'} } } }
+  });
+
+  // ─ Director Bar ───────────────────────────────────────────────
+  const dirCount = {};
+  movies.forEach(m => { dirCount[m.director]=(dirCount[m.director]||0)+1; });
+  const topDirs = Object.entries(dirCount).sort((a,b)=>b[1]-a[1]).slice(0,10);
+  makeChart('chartDirectorBar', {
+    type: 'bar',
+    data: {
+      labels: topDirs.map(d=>d[0].split(' ').pop()), // last name only for brevity
+      datasets: [{ label:'Films', data:topDirs.map(d=>d[1]), backgroundColor:'#a78bfa', borderRadius:6, borderSkipped:false }]
+    },
+    options: { responsive:true, maintainAspectRatio:false, plugins:{ legend:{display:false} }, scales:{ y:{beginAtZero:true, grid:{color:'rgba(255,255,255,0.05)'} }, x:{ ticks:{ font:{size:10} } } } }
+  });
+
+  // ─ KPI strip ──────────────────────────────────────────────────
+  const total = movies.length;
+  const avgR = total ? (movies.reduce((s,m)=>s+m.rating,0)/total).toFixed(2) : '–';
+  const avgBO = total ? (movies.reduce((s,m)=>s+m.boxOffice,0)/total).toFixed(1) : '–';
+  const topRated = total ? Math.max(...movies.map(m=>m.rating)).toFixed(1) : '–';
+  const lcCount = movies.filter(m=>m.confidence==='Low Confidence').length;
+  document.getElementById('kpiStrip').innerHTML = `
+    <div class="stat-card"><div class="stat-label">Filtered Movies</div><div class="stat-value">${total}</div></div>
+    <div class="stat-card"><div class="stat-label">Average Rating</div><div class="stat-value">${avgR}</div></div>
+    <div class="stat-card"><div class="stat-label">Avg Box Office</div><div class="stat-value">$${avgBO}M</div></div>
+    <div class="stat-card"><div class="stat-label">Highest Rating</div><div class="stat-value" style="color:var(--green)">${topRated}</div></div>
+    <div class="stat-card"><div class="stat-label">Low Confidence</div><div class="stat-value" style="color:var(--red)">${lcCount}</div><div class="stat-sub">Rule #2: votes &lt; 100</div></div>
+  `;
+
+  // ─ Top 10 ─────────────────────────────────────────────────────
+  const rc = r => r >= 7.5 ? 'high' : r >= 5 ? 'mid' : 'low';
+  const rankClass = i => i===0?'gold':i===1?'silver':i===2?'bronze':'';
+  const top10 = movies.filter(m=>m.rating>=5).sort((a,b)=>b.rating-a.rating||b.votes-a.votes).slice(0,10);
+  document.getElementById('top10Table').innerHTML = `<table>
+    <thead><tr><th>Rank</th><th>Title</th><th>Year</th><th>Genres</th><th>Rating</th><th>Votes</th><th>Director</th><th>Box Office</th></tr></thead>
+    <tbody>${top10.map((m,i)=>`<tr>
+      <td><span class="rank-cell ${rankClass(i)}">#${i+1}</span></td>
+      <td><strong>${m.title}</strong></td>
+      <td><span class="badge badge-year">${m.year}</span></td>
+      <td><div class="tag-list">${m.genres.map(g=>`<span class="badge badge-genre">${g}</span>`).join('')}</div></td>
+      <td><span class="rating ${rc(m.rating)}">${m.rating.toFixed(1)}</span></td>
+      <td class="text-sm">${m.votes.toLocaleString()}</td>
+      <td class="text-sm text-muted">${m.director}</td>
+      <td class="text-sm">$${m.boxOffice}M</td>
+    </tr>`).join('')}
+    </tbody></table>`;
+
+  // ─ Directors leaderboard ──────────────────────────────────────
+  const dirStats = {};
+  movies.forEach(m => {
+    if (!dirStats[m.director]) dirStats[m.director]={ count:0, totalR:0, totalBO:0 };
+    dirStats[m.director].count++;
+    dirStats[m.director].totalR += m.rating;
+    dirStats[m.director].totalBO += m.boxOffice;
+  });
+  const topDirsTable = Object.entries(dirStats).sort((a,b)=>b[1].count-a[1].count).slice(0,10);
+  document.getElementById('directorsTable').innerHTML = `<table>
+    <thead><tr><th>Rank</th><th>Director</th><th>Films</th><th>Avg Rating</th><th>Total Box Office</th></tr></thead>
+    <tbody>${topDirsTable.map(([name,d],i)=>`<tr>
+      <td><span class="rank-cell ${i===0?'gold':i===1?'silver':i===2?'bronze':''}">#${i+1}</span></td>
+      <td><strong>${name}</strong></td>
+      <td>${d.count}</td>
+      <td><span class="rating ${rc(d.totalR/d.count)}">${(d.totalR/d.count).toFixed(2)}</span></td>
+      <td class="text-sm">$${d.totalBO.toFixed(0)}M</td>
+    </tr>`).join('')}
+    </tbody></table>`;
+}
+
+// ── Events ─────────────────────────────────────────────────────
+document.getElementById('btnRefresh').addEventListener('click', buildCharts);
+document.getElementById('btnApplyChartFilter').addEventListener('click', buildCharts);
+document.getElementById('btnResetChartFilter').addEventListener('click', () => {
+  document.getElementById('chartYearFrom').value='';
+  document.getElementById('chartYearTo').value='';
+  document.getElementById('chartGenre').value='';
+  buildCharts();
+});
+
+// ── Init ───────────────────────────────────────────────────────
+populateYearDropdowns();
+buildCharts();
+</script>
+</body>
+</html>

@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- ===== METADATA ===== -->
+  <!-- Sets the character encoding to UTF-8 for full Unicode support -->
+  <meta charset="UTF-8">
+  <!-- Makes the page responsive on mobile devices by setting viewport width -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  
+  <!-- Title shown in the browser tab -->
+  <title>CineStats – Movie Rating Analysis System</title>
+  
+  <!-- Links to the external CSS file containing all styles -->
+  <link rel="stylesheet" href="css/style.css">
+  
+  <!-- Favicon (small icon in browser tab) using a movie emoji as fallback -->
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎬</text></svg>">
+</head>
+<body>
+
+<!-- ===== NAVIGATION BAR ===== -->
+<!-- This is the main navigation bar that appears on every page of the site -->
+<nav class="nav" id="mainNav">
+  <div class="nav-inner" id="navInner">
+    <!-- Logo / brand name that links back to the home page -->
+    <a href="index.html" class="nav-logo">🎬 Cine<span>Stats</span></a>
+    
+    <!-- Navigation links to all pages -->
+    <!-- "active" class highlights the current page (Home) in the navigation -->
+    <a href="index.html"      class="nav-link active">Home</a>
+    <a href="data.html"       class="nav-link">Data</a>
+    <a href="search.html"     class="nav-link">Search</a>
+    <a href="statistics.html" class="nav-link">Statistics</a>
+    <a href="about.html"      class="nav-link">About</a>
+    
+    <!-- Hamburger menu button – appears on mobile to toggle the navigation links -->
+    <button class="hamburger" id="hamburger" aria-label="Menu">
+      <span></span><span></span><span></span>
+    </button>
+  </div>
+</nav>
+
+<!-- ===== HOME PAGE MAIN CONTENT ===== -->
+<!-- "page" and "active" classes control visibility and transitions -->
+<main class="page active" id="page-home">
+  
+  <!-- ===== HERO SECTION ===== -->
+  <!-- The hero section is the large banner at the top of the home page -->
+  <div class="hero">
+    <div class="container">
+      <div class="hero-content">
+        <!-- Eyebrow text – a small label above the main title -->
+        <p class="hero-eyebrow">🎬 Web Programming Final Project</p>
+        
+        <!-- Main hero title with a span for styling part of the text -->
+        <h1 class="hero-title">The Ultimate<br><span>Movie Rating</span><br>Dashboard</h1>
+        
+        <!-- Hero description – explains what the project does -->
+        <p class="hero-desc">Explore, analyze, and visualize 345 movies through powerful search, rich charts, and real-time data management.</p>
+        
+        <!-- Call-to-action buttons that link to other pages -->
+        <div class="hero-cta">
+          <a href="statistics.html" class="btn btn-primary" onclick="navigateTo('statistics')">📊 View Statistics</a>
+          <a href="data.html"       class="btn btn-secondary" onclick="navigateTo('data')">🗂️ Browse Data</a>
+        </div>
+      </div>
+    </div>
+    <!-- Decorative visual element (star) on the hero section -->
+    <div class="hero-visual" aria-hidden="true">★</div>
+  </div>
+
+  <!-- ===== MAIN CONTENT CONTAINER ===== -->
+  <div class="container section">
+    
+    <!-- ===== STATISTICS CARDS ===== -->
+    <!-- Live stats strip – shows key metrics about the dataset -->
+    <!-- These cards are dynamically populated by JavaScript -->
+    <div class="stat-grid mb-4" id="homeStats"></div>
+
+    <!-- ===== FEATURES SECTION ===== -->
+    <!-- Section header with the title "What You Can Do" -->
+    <div class="section-header">
+      <h2 class="section-title">What You Can Do</h2>
+    </div>
+    
+    <!-- Feature grid – displays 6 feature cards in a responsive grid layout -->
+    <div class="feature-grid mb-4">
+      <div class="feature-card">
+        <div class="feature-icon">🔍</div>
+        <div class="feature-title">Advanced Search</div>
+        <div class="feature-desc">Full-text search with multi-field filters: genre, year, rating, studio, and more.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">📊</div>
+        <div class="feature-title">Live Charts</div>
+        <div class="feature-desc">Bar, pie, line, and doughnut charts that update instantly when data changes.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">✏️</div>
+        <div class="feature-title">Full CRUD</div>
+        <div class="feature-desc">Add, edit, and delete movies. All data persists via <code>localStorage</code>.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">⚖️</div>
+        <div class="feature-title">Business Rules</div>
+        <div class="feature-desc">3 custom rules enforce data integrity: Top-10 eligibility, confidence labels, and genre limits.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🏆</div>
+        <div class="feature-title">Top 10 Ranking</div>
+        <div class="feature-desc">Dynamically ranked leaderboard respecting business rules. Updates in real time.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">📱</div>
+        <div class="feature-title">Fully Responsive</div>
+        <div class="feature-desc">Designed for desktop, tablet, and mobile. Every pixel adapts to your screen.</div>
+      </div>
+    </div>
+
+    <!-- ===== TOP 10 PREVIEW SECTION ===== -->
+    <!-- Mini Top-10 leaderboard – shows the highest-rated movies -->
+    <div class="section-header">
+      <h2 class="section-title">🏆 Top Rated Right Now</h2>
+      <!-- Link to the Statistics page for the full ranking -->
+      <a href="statistics.html" class="btn btn-secondary btn-sm" onclick="navigateTo('statistics')">See Full Ranking →</a>
+    </div>
+    <!-- Table wrapper – contains the Top 10 table dynamically rendered by JavaScript -->
+    <div class="table-wrap" id="homeTop10"></div>
+  </div>
+</main>
+
+<!-- ===== TOAST NOTIFICATION CONTAINER ===== -->
+<!-- Temporary notifications (success, error, info) appear here -->
+<div id="toast-container"></div>
+
+<!-- ===== JAVASCRIPT FILES ===== -->
+<!-- dataset.js contains the movie data (345 records) generated by a seeded random function -->
+<script src="js/dataset.js"></script>
+<!-- app.js contains all main functions: CRUD, search, charts, filters, pagination, etc. -->
+<script src="js/app.js"></script>
+
+<!-- ===== INLINE JAVASCRIPT (Page-specific logic) ===== -->
+<script>
+// ===== NAVIGATION HELPER =====
+// This function is called when clicking the CTA buttons.
+// Since each page is a separate HTML file, the actual navigation happens via the href attribute.
+// This function exists for consistency with other pages and for future SPA (Single Page Application) enhancements.
+function navigateTo(page) {
+  // Each page is its own HTML file; this is just for in-page calls
+  // The actual navigation is handled by the href attribute on the anchor tags.
+}
+
+// ===== HAMBURGER MENU TOGGLE =====
+// Adds a click event listener to the hamburger button.
+// When clicked, toggles the "menu-open" class on the nav-inner container.
+// This shows/hides the navigation links on mobile devices.
+document.getElementById('hamburger').addEventListener('click', () => {
+  document.getElementById('navInner').classList.toggle('menu-open');
+});
+
+// ===== TOAST NOTIFICATION FUNCTION =====
+// Displays a temporary message at the bottom of the screen.
+// 'type' can be 'info', 'success', or 'error' – changes the color styling.
+// 'duration' controls how long the toast stays visible (default: 3000ms).
+function showToast(msg, type = 'info', duration = 3000) {
+  const container = document.getElementById('toast-container');
+  const toast = document.createElement('div');
+  toast.className = `toast ${type}`;
+  toast.textContent = msg;
+  container.appendChild(toast);
+  // Automatically fade out and remove after the specified duration
+  setTimeout(() => {
+    toast.style.opacity = '0';
+    toast.style.transition = 'opacity 0.4s';
+    setTimeout(() => toast.remove(), 400);
+  }, duration);
+}
+
+// ===== RATING CLASS HELPER =====
+// Returns a CSS class based on the rating value:
+// 'high' for >= 7.5, 'mid' for >= 5, 'low' for below 5.
+// Used to color-code the rating badge in tables and cards.
+function ratingClass(r) {
+  return r >= 7.5 ? 'high' : r >= 5 ? 'mid' : 'low';
+}
+
+// ===== RENDER HOME STATISTICS CARDS =====
+// This function fetches the dataset statistics from app.js and displays them as cards.
+// It calls getStats() – a function from app.js that returns:
+//   - total: number of movies
+//   - avgRating: average rating across all movies
+//   - avgBoxOffice: average box office revenue
+//   - totalAwards: total awards won across all movies
+//   - totalOscars: total Oscars won across all movies
+function renderHomeStats() {
+  const s = getStats(); // getStats() is defined in app.js
+  document.getElementById('homeStats').innerHTML = `
+    <div class="stat-card"><div class="stat-label">Total Movies</div><div class="stat-value">${s.total}</div><div class="stat-sub">in database</div></div>
+    <div class="stat-card"><div class="stat-label">Average Rating</div><div class="stat-value">${s.avgRating}</div><div class="stat-sub">out of 10.0</div></div>
+    <div class="stat-card"><div class="stat-label">Avg Box Office</div><div class="stat-value">$${s.avgBoxOffice}M</div><div class="stat-sub">per film</div></div>
+    <div class="stat-card"><div class="stat-label">Total Awards</div><div class="stat-value">${s.totalAwards.toLocaleString()}</div><div class="stat-sub">across all films</div></div>
+    <div class="stat-card"><div class="stat-label">Oscars Won</div><div class="stat-value">${s.totalOscars}</div><div class="stat-sub">golden statuettes</div></div>
+  `;
+}
+
+// ===== RENDER MINI TOP-10 =====
+// This function displays the top 10 highest-rated movies on the home page.
+// It calls getStats() from app.js, which returns a 'top10' array.
+// The top10 array is already filtered by Business Rule #1 (rating >= 5.0).
+// Each rank gets a special CSS class: 'gold' for #1, 'silver' for #2, 'bronze' for #3.
+function renderHomeTop10() {
+  const s = getStats();
+  // Helper function to determine the rank CSS class
+  const rankClass = i => i === 0 ? 'gold' : i === 1 ? 'silver' : i === 2 ? 'bronze' : '';
+  
+  // Build the table rows by mapping each movie in the top10 array to an HTML table row
+  const rows = s.top10.map((m, i) => `
+    <tr>
+      <td><span class="rank-cell ${rankClass(i)}">#${i+1}</span></td>
+      <td><strong>${m.title}</strong></td>
+      <td><span class="badge badge-year">${m.year}</span></td>
+      <td><div class="tag-list">${m.genres.map(g=>`<span class="badge badge-genre">${g}</span>`).join('')}</div></td>
+      <td><span class="rating ${ratingClass(m.rating)}">${m.rating.toFixed(1)}</span></td>
+      <td class="text-muted">${m.director}</td>
+    </tr>`).join('');
+
+  // Inject the table into the homeTop10 container
+  document.getElementById('homeTop10').innerHTML = `
+    <table>
+      <thead><tr><th>Rank</th><th>Title</th><th>Year</th><th>Genres</th><th>Rating</th><th>Director</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+}
+
+// ===== INITIAL RENDER =====
+// These two function calls render the stats cards and the Top 10 table
+// when the page first loads.
+renderHomeStats();
+renderHomeTop10();
+</script>
+</body>
+</html>

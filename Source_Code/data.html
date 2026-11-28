@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- ===== METADATA ===== -->
+  <!-- Specifies the character encoding as UTF-8 to support all characters -->
+  <meta charset="UTF-8">
+  <!-- Ensures the page is responsive on mobile devices by setting viewport width -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  
+  <!-- Title displayed in the browser tab -->
+  <title>Data Management – CineStats</title>
+  
+  <!-- Links to the external CSS file that contains all styles -->
+  <link rel="stylesheet" href="css/style.css">
+  
+  <!-- Sets the favicon (small icon in the browser tab) using a movie emoji -->
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎬</text></svg>">
+</head>
+<body>
+
+<!-- ===== NAVIGATION BAR ===== -->
+<!-- The main navigation bar that appears on every page of the site -->
+<nav class="nav">
+  <div class="nav-inner">
+    <!-- Logo / brand name that links back to the home page -->
+    <a href="index.html" class="nav-logo">🎬 Cine<span>Stats</span></a>
+    
+    <!-- Navigation links to other pages -->
+    <a href="index.html"      class="nav-link">Home</a>
+    <!-- "active" class highlights the current page (Data) in the navigation -->
+    <a href="data.html"       class="nav-link active">Data</a>
+    <a href="search.html"     class="nav-link">Search</a>
+    <a href="statistics.html" class="nav-link">Statistics</a>
+    <a href="about.html"      class="nav-link">About</a>
+    
+    <!-- Hamburger menu button for mobile devices -->
+    <button class="hamburger" id="hamburger" aria-label="Menu">
+      <span></span><span></span><span></span>
+    </button>
+  </div>
+</nav>
+
+<!-- ===== MAIN CONTENT AREA ===== -->
+<!-- The main content wrapper with padding-top to avoid being hidden under the fixed navbar -->
+<main class="page active" style="padding-top:var(--nav-h)">
+<div class="container section">
+
+  <!-- ===== HEADER SECTION ===== -->
+  <!-- Contains the page title, subtitle, and action buttons -->
+  <div class="section-header mb-3">
+    <div>
+      <h1 class="page-title">Data <span>Management</span></h1>
+      <p class="page-subtitle">Add, edit, and delete movies. All changes saved to localStorage.</p>
+    </div>
+    <div class="flex gap-2">
+      <!-- Button to reset the dataset to the original 345 records -->
+      <button class="btn btn-secondary btn-sm" id="btnReset">↺ Reset Dataset</button>
+      <!-- Button to open the "Add Movie" modal -->
+      <button class="btn btn-primary" id="btnAddMovie">+ Add Movie</button>
+    </div>
+  </div>
+
+  <!-- ===== STATISTICS CARDS ===== -->
+  <!-- Displays quick stats: total records, average rating, low confidence count, top-10 eligible count -->
+  <div class="stat-grid mb-3" id="dataStats"></div>
+
+  <!-- ===== TABLE CONTROLS ===== -->
+  <!-- Search, sort, and filter controls for the movie table -->
+  <div class="flex gap-3 mb-3 items-center" style="flex-wrap:wrap">
+    <!-- Search input field to filter the table by text -->
+    <div style="flex:1; min-width:200px">
+      <input class="form-control" id="tableSearch" placeholder="🔍 Filter table…" type="text">
+    </div>
+    <!-- Dropdown to select sorting field and order -->
+    <select class="form-control" id="tableSort" style="max-width:200px">
+      <option value="id-asc">ID ↑</option>
+      <option value="title-asc">Title A–Z</option>
+      <option value="title-desc">Title Z–A</option>
+      <option value="rating-desc">Rating ↓</option>
+      <option value="rating-asc">Rating ↑</option>
+      <option value="year-desc">Newest First</option>
+      <option value="year-asc">Oldest First</option>
+      <option value="votes-desc">Most Votes</option>
+      <option value="boxOffice-desc">Highest Revenue</option>
+    </select>
+    <!-- Dropdown to filter movies by genre -->
+    <select class="form-control" id="tableGenreFilter" style="max-width:160px">
+      <option value="">All Genres</option>
+      <!-- All available genre options -->
+      <option>Action</option><option>Comedy</option><option>Drama</option>
+      <option>Horror</option><option>Romance</option><option>Sci-Fi</option>
+      <option>Thriller</option><option>Animation</option><option>Documentary</option><option>Fantasy</option>
+    </select>
+    <!-- Displays the number of records currently shown -->
+    <span class="result-count" id="tableCount"></span>
+  </div>
+
+  <!-- ===== MOVIE TABLE ===== -->
+  <!-- Table wrapper with overflow-x:auto for horizontal scrolling on small screens -->
+  <div class="table-wrap mb-3">
+    <table id="movieTable">
+      <thead>
+        <tr>
+          <!-- Table column headers -->
+          <th>ID</th>
+          <th>Title</th>
+          <th>Year</th>
+          <th>Genres</th>
+          <th>Rating</th>
+          <th>Votes</th>
+          <th>Box Office</th>
+          <th>Director</th>
+          <th>Confidence</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <!-- Table body is dynamically populated by JavaScript -->
+      <tbody id="tableBody"></tbody>
+    </table>
+  </div>
+
+  <!-- ===== PAGINATION ===== -->
+  <!-- Pagination controls – generated by JavaScript -->
+  <div class="pagination" id="pagination"></div>
+</div>
+</main>
+
+<!-- ===== ADD/EDIT MOVIE MODAL ===== -->
+<!-- This modal appears when adding a new movie or editing an existing one -->
+<div class="modal-overlay" id="movieModal">
+  <div class="modal">
+    <!-- Modal title changes dynamically (Add vs Edit) -->
+    <h2 class="modal-title" id="modalTitle">Add Movie</h2>
+    <!-- Hidden input stores the ID of the movie being edited (if any) -->
+    <input type="hidden" id="editId">
+
+    <!-- Form grid – uses CSS Grid for a two-column layout -->
+    <div class="form-grid mb-3">
+      <!-- Title field – spans the full width -->
+      <div class="form-group" style="grid-column:1/-1">
+        <label class="form-label">Movie Title *</label>
+        <input class="form-control" id="fTitle" placeholder="e.g. Inception" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Release Year *</label>
+        <input class="form-control" id="fYear" type="number" min="1888" max="2030" placeholder="2024">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Rating (1–10) *</label>
+        <input class="form-control" id="fRating" type="number" step="0.1" min="1" max="10" placeholder="7.5">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Vote Count</label>
+        <input class="form-control" id="fVotes" type="number" min="0" placeholder="50000">
+        <!-- Hint explaining Business Rule #2: Low Confidence -->
+        <span class="form-hint">Under 100 → "Low Confidence" (Rule #2)</span>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Box Office ($M)</label>
+        <input class="form-control" id="fBoxOffice" type="number" min="0" placeholder="150">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Budget ($M)</label>
+        <input class="form-control" id="fBudget" type="number" min="0" placeholder="80">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Runtime (min)</label>
+        <input class="form-control" id="fRuntime" type="number" min="1" placeholder="120">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Director</label>
+        <input class="form-control" id="fDirector" placeholder="e.g. Christopher Nolan">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Studio</label>
+        <select class="form-control" id="fStudio">
+          <!-- Predefined studio options -->
+          <option>Warner Bros</option><option>Universal</option><option>Paramount</option>
+          <option>Sony</option><option>Disney</option><option>Netflix</option><option>A24</option>
+          <option>Lionsgate</option><option>MGM</option><option>Apple TV+</option><option>Independent</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Language</label>
+        <select class="form-control" id="fLanguage">
+          <option>English</option><option>French</option><option>Japanese</option><option>Spanish</option><option>Korean</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Awards Won</label>
+        <input class="form-control" id="fAwards" type="number" min="0" placeholder="0">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Oscars Won</label>
+        <input class="form-control" id="fOscars" type="number" min="0" placeholder="0">
+      </div>
+    </div>
+
+    <!-- ===== GENRE CHECKBOXES ===== -->
+    <!-- This section is dynamically rendered by JavaScript from the GENRES_LIST array -->
+    <div class="form-group mb-3">
+      <label class="form-label">Genres (1–3 max — Business Rule #3)</label>
+      <div style="display:flex; flex-wrap:wrap; gap:8px; padding:12px; background:var(--bg-primary); border:1px solid var(--border); border-radius:8px;" id="genreCheckboxes"></div>
+    </div>
+
+    <!-- ===== SEQUEL / FRANCHISE CHECKBOXES ===== -->
+    <div class="flex gap-4 mb-2">
+      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:0.85rem">
+        <input type="checkbox" id="fSequel"> Sequel / Part of a Series
+      </label>
+      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:0.85rem">
+        <input type="checkbox" id="fFranchise"> Part of a Franchise
+      </label>
+    </div>
+
+    <!-- Error message container – shows validation errors -->
+    <div id="modalError" class="form-error mb-2" style="display:none"></div>
+
+    <!-- Modal footer with Cancel and Save buttons -->
+    <div class="modal-footer">
+      <button class="btn btn-secondary" id="btnModalCancel">Cancel</button>
+      <button class="btn btn-primary" id="btnModalSave">💾 Save Movie</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== DELETE CONFIRMATION MODAL ===== -->
+<!-- This modal appears when the user clicks the delete button on a movie row -->
+<div class="modal-overlay" id="deleteModal">
+  <div class="modal" style="max-width:420px">
+    <h2 class="modal-title">🗑️ Delete Movie?</h2>
+    <p style="color:var(--text-secondary)">This will permanently remove <strong id="deleteTitle"></strong> from the database. This cannot be undone.</p>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" id="btnDeleteCancel">Cancel</button>
+      <button class="btn btn-danger" id="btnDeleteConfirm">Delete</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== TOAST NOTIFICATION CONTAINER ===== -->
+<!-- Temporary notifications (success, error, info) appear here -->
+<div id="toast-container"></div>
+
+<!-- ===== JAVASCRIPT FILES ===== -->
+<!-- dataset.js contains the movie data (345 records) generated by a seeded random function -->
+<script src="js/dataset.js"></script>
+<!-- app.js contains all main functions: CRUD, search, charts, filters, pagination, etc. -->
+<script src="js/app.js"></script>
+
+<!-- ===== INLINE JAVASCRIPT ===== -->
+<!-- Page-specific JavaScript that controls the Data Management page -->
+<script>
+// ===== CONFIGURATION =====
+// List of all possible genres – used to generate the genre checkboxes
+const GENRES_LIST = ["Action","Comedy","Drama","Horror","Romance","Sci-Fi","Thriller","Animation","Documentary","Fantasy"];
+
+// Number of records to display per page
+const PER_PAGE = 20;
+
+// Current page number (starting at 1)
+let currentPage = 1;
+
+// Stores the ID of the movie pending deletion (used in the delete confirmation modal)
+let pendingDeleteId = null;
+
+// Stores the ID of the movie being edited. If null, we are adding a new movie.
+let editingId = null;
+
+// ===== HAMBURGER MENU TOGGLE =====
+// Adds a click event listener to the hamburger button.
+// When clicked, toggles the "menu-open" class on the nav-inner container.
+// This shows/hides the navigation links on mobile devices.
+document.getElementById('hamburger').addEventListener('click', () => {
+  document.querySelector('.nav-inner').classList.toggle('menu-open');
+});
+
+// ===== TOAST NOTIFICATION FUNCTION =====
+// Displays a temporary message at the bottom of the screen.
+// 'type' can be 'info', 'success', or 'error' – changes the color styling.
+function showToast(msg, type = 'info') {
+  const c = document.getElementById('toast-container');
+  const t = document.createElement('div');
+  t.className = `toast ${type}`;
+  t.textContent = msg;
+  c.appendChild(t);
+  // Automatically fade out and remove after 3 seconds
+  setTimeout(() => {
+    t.style.opacity = '0';
+    t.style.transition = 'opacity 0.4s';
+    setTimeout(() => t.remove(), 400);
+  }, 3000);
+}
+
+// ===== RATING CLASS HELPER =====
+// Returns a CSS class based on the rating value:
+// 'high' for >= 7.5, 'mid' for >= 5, 'low' for below 5.
+// Used to color-code the rating badge in the table.
+function rc(r) {
+  return r >= 7.5 ? 'high' : r >= 5 ? 'mid' : 'low';
+}
+
+// ===== RENDER STATISTICS CARDS =====
+// Updates the stats cards at the top of the page.
+// Calls getStats() from app.js which returns total, avgRating, and the movies array.
+function renderStats() {
+  const s = getStats();
+  document.getElementById('dataStats').innerHTML = `
+    <div class="stat-card"><div class="stat-label">Total Records</div><div class="stat-value">${s.total}</div></div>
+    <div class="stat-card"><div class="stat-label">Avg Rating</div><div class="stat-value">${s.avgRating}</div></div>
+    <div class="stat-card"><div class="stat-label">Low Confidence</div><div class="stat-value" style="color:var(--red)">${s.movies.filter(m=>m.confidence==='Low Confidence').length}</div></div>
+    <div class="stat-card"><div class="stat-label">Top-10 Eligible</div><div class="stat-value" style="color:var(--green)">${s.movies.filter(m=>m.rating>=5).length}</div></div>
+  `;
+}
+
+// ===== RENDER TABLE =====
+// This is the main rendering function that:
+// 1. Reads search query, sort option, and genre filter from the UI
+// 2. Filters and sorts the movie list using app.js functions
+// 3. Paginates the result
+// 4. Builds and injects the table rows into the DOM
+// 5. Updates pagination controls and stats
+function renderTable() {
+  // Get user inputs from the UI
+  const q = document.getElementById('tableSearch').value;
+  const [sortField, sortDir] = document.getElementById('tableSort').value.split('-');
+  const genre = document.getElementById('tableGenreFilter').value;
+
+  // Filter and sort movies using functions from app.js
+  let movies = searchMovies(q, { genre });
+  movies = sortMovies(movies, sortField, sortDir);
+
+  // Update the record count display
+  document.getElementById('tableCount').textContent = `${movies.length} record${movies.length !== 1 ? 's' : ''}`;
+
+  // Paginate the results
+  const { data, page, totalPages, total } = paginate(movies, currentPage, PER_PAGE);
+  currentPage = page;
+
+  const tbody = document.getElementById('tableBody');
+  if (data.length === 0) {
+    // Show an empty state message if no movies match the criteria
+    tbody.innerHTML = `<tr><td colspan="10"><div class="empty-state"><div class="empty-icon">🎬</div><p>No movies found</p></div></td></tr>`;
+  } else {
+    // Build table rows by mapping each movie object to an HTML table row
+    tbody.innerHTML = data.map(m => `
+      <tr>
+        <td class="text-muted text-sm">${m.id}</td>
+        <td><strong>${m.title}</strong>${m.sequel ? ' <span title="Sequel" style="opacity:.5">↩</span>' : ''}</td>
+        <td><span class="badge badge-year">${m.year}</span></td>
+        <td><div class="tag-list">${m.genres.map(g=>`<span class="badge badge-genre">${g}</span>`).join('')}</div></td>
+        <td><span class="rating ${rc(m.rating)}">${m.rating.toFixed(1)}</span></td>
+        <td class="text-sm">${m.votes.toLocaleString()}</td>
+        <td class="text-sm">$${m.boxOffice}M</td>
+        <td class="text-sm text-muted">${m.director}</td>
+        <td><span class="badge ${m.confidence === 'Low Confidence' ? 'badge-lc' : 'badge-std'}">${m.confidence}</span></td>
+        <td>
+          <div class="flex gap-2">
+            <!-- Edit button calls openEditModal() with the movie ID -->
+            <button class="btn btn-secondary btn-sm" onclick="openEditModal(${m.id})">✏️</button>
+            <!-- Delete button calls confirmDelete() with the movie ID and title -->
+            <button class="btn btn-danger btn-sm" onclick="confirmDelete(${m.id}, '${m.title.replace(/'/g,"\\'")}')">🗑</button>
+          </div>
+        </td>
+      </tr>`).join('');
+  }
+
+  renderPagination(totalPages);
+  renderStats();
+}
+
+// ===== PAGINATION CONTROLS =====
+// Renders the page buttons and ellipses for large page counts.
+function renderPagination(total) {
+  const p = document.getElementById('pagination');
+  if (total <= 1) { p.innerHTML = ''; return; }
+  let html = `<button class="page-btn" onclick="goPage(${currentPage-1})" ${currentPage===1?'disabled':''}>‹</button>`;
+  for (let i = 1; i <= total; i++) {
+    // Show first, last, and up to 2 pages around the current page
+    if (i === 1 || i === total || Math.abs(i - currentPage) <= 2) {
+      html += `<button class="page-btn ${i===currentPage?'active':''}" onclick="goPage(${i})">${i}</button>`;
+    } else if (Math.abs(i - currentPage) === 3) {
+      html += `<span class="page-btn" style="pointer-events:none">…</span>`;
+    }
+  }
+  html += `<button class="page-btn" onclick="goPage(${currentPage+1})" ${currentPage===total?'disabled':''}>›</button>`;
+  p.innerHTML = html;
+}
+
+// Navigates to a specific page number and re-renders the table
+function goPage(n) {
+  currentPage = n;
+  renderTable();
+}
+
+// ===== GENRE CHECKBOXES =====
+// Renders the genre checkboxes in the add/edit modal.
+// 'selected' is an array of genre names that should be pre-checked.
+function renderGenreCheckboxes(selected = []) {
+  const container = document.getElementById('genreCheckboxes');
+  container.innerHTML = GENRES_LIST.map(g => `
+    <label style="display:flex;align-items:center;gap:5px;cursor:pointer;font-size:0.82rem;background:var(--bg-card);border:1px solid var(--border);padding:4px 10px;border-radius:6px;transition:all .2s;${selected.includes(g)?'border-color:var(--accent);color:var(--accent)':''}">
+      <input type="checkbox" value="${g}" ${selected.includes(g)?'checked':''} onchange="onGenreChange(this)"> ${g}
+    </label>`).join('');
+}
+
+// Called whenever a genre checkbox is toggled.
+// Enforces Business Rule #3: maximum 3 genres.
+function onGenreChange(cb) {
+  const checked = [...document.querySelectorAll('#genreCheckboxes input:checked')];
+  if (checked.length > 3) {
+    cb.checked = false; // Uncheck the newly clicked one
+    showToast('Max 3 genres allowed (Business Rule #3)', 'error');
+  }
+  // Update label styling to highlight checked checkboxes
+  document.querySelectorAll('#genreCheckboxes label').forEach(l => {
+    const inp = l.querySelector('input');
+    l.style.borderColor = inp.checked ? 'var(--accent)' : 'var(--border)';
+    l.style.color = inp.checked ? 'var(--accent)' : '';
+  });
+}
+
+// ===== ADD MOVIE MODAL - OPEN =====
+// When the "Add Movie" button is clicked, open the modal in "add" mode.
+document.getElementById('btnAddMovie').addEventListener('click', () => {
+  editingId = null;
+  document.getElementById('modalTitle').textContent = '+ Add Movie';
+  clearForm();
+  renderGenreCheckboxes([]);
+  document.getElementById('movieModal').classList.add('open');
+});
+
+// ===== EDIT MOVIE MODAL - OPEN =====
+// Called from the edit button in the table.
+// Loads the movie data from localStorage and populates the form.
+function openEditModal(id) {
+  const movies = loadMovies();
+  const m = movies.find(x => x.id === id);
+  if (!m) return;
+  editingId = id;
+  document.getElementById('modalTitle').textContent = `✏️ Edit: ${m.title}`;
+  document.getElementById('editId').value = m.id;
+  document.getElementById('fTitle').value      = m.title;
+  document.getElementById('fYear').value       = m.year;
+  document.getElementById('fRating').value     = m.rating;
+  document.getElementById('fVotes').value      = m.votes;
+  document.getElementById('fBoxOffice').value  = m.boxOffice;
+  document.getElementById('fBudget').value     = m.budget;
+  document.getElementById('fRuntime').value    = m.runtime;
+  document.getElementById('fDirector').value   = m.director;
+  document.getElementById('fStudio').value     = m.studio;
+  document.getElementById('fLanguage').value   = m.language;
+  document.getElementById('fAwards').value     = m.awards;
+  document.getElementById('fOscars').value     = m.oscars;
+  document.getElementById('fSequel').checked   = m.sequel;
+  document.getElementById('fFranchise').checked= m.franchise;
+  renderGenreCheckboxes(m.genres);
+  document.getElementById('movieModal').classList.add('open');
+}
+
+// ===== CLEAR FORM =====
+// Resets all form fields to their default state (used when adding a new movie).
+function clearForm() {
+  ['fTitle','fYear','fRating','fVotes','fBoxOffice','fBudget','fRuntime','fDirector'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('fStudio').value = 'Warner Bros';
+  document.getElementById('fLanguage').value = 'English';
+  document.getElementById('fAwards').value = 0;
+  document.getElementById('fOscars').value = 0;
+  document.getElementById('fSequel').checked = false;
+  document.getElementById('fFranchise').checked = false;
+  document.getElementById('modalError').style.display = 'none';
+}
+
+// ===== CLOSE MODAL =====
+// Closes the add/edit modal.
+function closeModal() {
+  document.getElementById('movieModal').classList.remove('open');
+}
+// Cancel button closes the modal
+document.getElementById('btnModalCancel').addEventListener('click', closeModal);
+// Clicking outside the modal (on the overlay) also closes it
+document.getElementById('movieModal').addEventListener('click', e => {
+  if (e.target === document.getElementById('movieModal')) closeModal();
+});
+
+// ===== SAVE MOVIE (ADD OR EDIT) =====
+// Validates the form data and calls addMovie() or editMovie() from app.js.
+document.getElementById('btnModalSave').addEventListener('click', () => {
+  const errEl = document.getElementById('modalError');
+  errEl.style.display = 'none';
+
+  // Collect data from all form fields
+  const genres = [...document.querySelectorAll('#genreCheckboxes input:checked')].map(cb => cb.value);
+  const data = {
+    title:      document.getElementById('fTitle').value,
+    year:       document.getElementById('fYear').value,
+    rating:     document.getElementById('fRating').value,
+    votes:      document.getElementById('fVotes').value || 0,
+    boxOffice:  document.getElementById('fBoxOffice').value || 0,
+    budget:     document.getElementById('fBudget').value || 0,
+    runtime:    document.getElementById('fRuntime').value || 0,
+    director:   document.getElementById('fDirector').value,
+    studio:     document.getElementById('fStudio').value,
+    language:   document.getElementById('fLanguage').value,
+    awards:     document.getElementById('fAwards').value || 0,
+    oscars:     document.getElementById('fOscars').value || 0,
+    sequel:     document.getElementById('fSequel').checked,
+    franchise:  document.getElementById('fFranchise').checked,
+    genres
+  };
+
+  // --- Validation ---
+  if (!data.title.trim()) {
+    errEl.textContent = 'Title is required.';
+    errEl.style.display = 'block';
+    return;
+  }
+  if (!data.year || data.year < 1888 || data.year > 2030) {
+    errEl.textContent = 'Enter a valid year (1888–2030).';
+    errEl.style.display = 'block';
+    return;
+  }
+  if (!data.rating || data.rating < 1 || data.rating > 10) {
+    errEl.textContent = 'Rating must be between 1.0 and 10.0.';
+    errEl.style.display = 'block';
+    return;
+  }
+
+  // --- Save ---
+  let result;
+  if (editingId) {
+    result = editMovie(editingId, data);
+  } else {
+    result = addMovie(data);
+  }
+
+  if (!result.success) {
+    errEl.textContent = result.error;
+    errEl.style.display = 'block';
+    return;
+  }
+
+  closeModal();
+  showToast(editingId ? '✅ Movie updated!' : '✅ Movie added!', 'success');
+  currentPage = editingId ? currentPage : 1;
+  renderTable();
+});
+
+// ===== DELETE MOVIE =====
+// Opens the delete confirmation modal.
+function confirmDelete(id, title) {
+  pendingDeleteId = id;
+  document.getElementById('deleteTitle').textContent = `"${title}"`;
+  document.getElementById('deleteModal').classList.add('open');
+}
+
+// Cancel button on delete modal
+document.getElementById('btnDeleteCancel').addEventListener('click', () => {
+  document.getElementById('deleteModal').classList.remove('open');
+});
+
+// Confirm button on delete modal – calls deleteMovie() from app.js
+document.getElementById('btnDeleteConfirm').addEventListener('click', () => {
+  if (!pendingDeleteId) return;
+  const result = deleteMovie(pendingDeleteId);
+  document.getElementById('deleteModal').classList.remove('open');
+  if (result.success) {
+    showToast('🗑️ Movie deleted.', 'error');
+    renderTable();
+  }
+  pendingDeleteId = null;
+});
+
+// ===== RESET DATASET =====
+// Restores the original 345 records from the seed data.
+document.getElementById('btnReset').addEventListener('click', () => {
+  if (confirm('Reset ALL data to the original 345 records? This cannot be undone.')) {
+    resetToDefault();
+    currentPage = 1;
+    renderTable();
+    showToast('↺ Dataset reset to original 345 records.', 'info');
+  }
+});
+
+// ===== EVENT LISTENERS FOR FILTERS =====
+// When search, sort, or genre filter changes, reset to page 1 and re-render.
+document.getElementById('tableSearch').addEventListener('input', () => {
+  currentPage = 1;
+  renderTable();
+});
+document.getElementById('tableSort').addEventListener('change', () => {
+  currentPage = 1;
+  renderTable();
+});
+document.getElementById('tableGenreFilter').addEventListener('change', () => {
+  currentPage = 1;
+  renderTable();
+});
+
+// ===== INITIAL RENDER =====
+// Renders the table for the first time when the page loads.
+renderTable();
+</script>
+</body>
+</html>
